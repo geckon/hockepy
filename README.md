@@ -75,9 +75,16 @@ Another goal is to offer a Python interface to a subset of NHL API. Other
 leagues may or may not be added as well but the main plan is to support NHL for
 now.
 
-NHL API is available at <https://statsapi.web.nhl.com/api/v1/>. I am not aware
-of any available documentation so it's been discovering and trial-and-error for
-me so far. If you know about any documentation, let me know.
+`hockepy schedule 2024-06-24 2024-06-30 --utc` shows the requested date
+range using the [weekly NHL schedule](https://api-web.nhle.com/v1/schedule/2024-06-24).
+Dates are inclusive and follow the league schedule, even for games starting
+after midnight UTC.
+
+`get_plays` and `get_last_play` return raw
+[gamecenter events](https://api-web.nhle.com/v1/gamecenter/2023030417/play-by-play).
+Use `get_play_tuple` to get the period, elapsed time and event type. The
+new feed provides event keys in place of the old prose descriptions.
+`parse_schedule` and `get_play_tuple` also accept saved stats API data.
 
 Please note that any usage of the API (and therefore usage of `hockepy` as
 well) is likely subject to

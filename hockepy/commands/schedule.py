@@ -78,8 +78,9 @@ class Schedule(BaseCommand):
         if has_started(game):
             score = score_fmt.format(away=game.away_score,
                                      home=game.home_score)
-            if game.last_play.period == 'SO' or game.last_play.period == 'OT':
-                return score + ' ' + game.last_play.period
+            period = game.last_play.period if game.last_play else ''
+            if period == 'SO' or period.endswith('OT'):
+                return score + ' ' + period
             return score + '   '
 
         # the game has not started yet -> don't display score

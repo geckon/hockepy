@@ -78,6 +78,9 @@ class GameType(Enum):
     PRESEASON = (1, "PR")
     REGULAR = (2, "R")
     PLAYOFFS = (3, "PO")
+    ALL_STAR = (4, "AS")
+    FOUR_NATIONS = (19, "4N")
+    OTHER = (0, "?")
 
     def __str__(self):
         """Return printable representation of the type.
