@@ -107,15 +107,13 @@ def _parse_game(game):
 
 
 def parse_schedule(schedule, start_date=None, end_date=None):
-    """Return games by schedule date or None for an empty date range.
-
-    Only fetch plays for games in the requested part of the week.
-    """
+    """Return games grouped by schedule date, or None for an empty range."""
     if 'gameWeek' not in schedule:
         return _parse_legacy_schedule(schedule)
 
     sched = OrderedDict()
     for day in schedule['gameWeek']:
+        # Filter dates before fetching play feeds for the whole week.
         date = day['date']
         if start_date and date < start_date:
             continue
