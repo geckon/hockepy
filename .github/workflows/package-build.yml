@@ -1,0 +1,42 @@
+name: Build Python Package
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install build tools
+        run: python -m pip install build twine
+      - name: Build wheel and source distribution
+        run: python -m build
+      - name: Check distribution metadata
+        run: python -m twine check --strict dist/*
+      - name: Smoke test both distributions outside the source tree
+        run: |
+          for package in dist/*.whl dist/*.tar.gz; do
+            python -m venv "$RUNNER_TEMP/package-venv"
+            "$RUNNER_TEMP/package-venv/bin/python" -m pip install "$package"
+            (
+              cd "$RUNNER_TEMP"
+              "$RUNNER_TEMP/package-venv/bin/python" -c 'import hocke; from hockepy import nhl'
+              "$RUNNER_TEMP/package-venv/bin/hockepy" --help
+            )
+            rm -rf "$RUNNER_TEMP/package-venv"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-package-distributions
+          path: dist/*
+          if-no-files-found: error

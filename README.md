@@ -7,16 +7,62 @@
 
 _(pronounced like hockey-py so probably something like_ /ˈhɑː.kipaɪ/_)_
 
-[![Build Status](https://travis-ci.com/geckon/hockepy.svg?branch=master)](https://travis-ci.com/geckon/hockepy)
+[![CI](https://github.com/geckon/hockepy/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/geckon/hockepy/actions/workflows/ci.yml)
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/19dbf594115b4b1c8f9fe621daaa09da)](https://app.codacy.com/gh/geckon/hockepy/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
-[![Total alerts](https://img.shields.io/lgtm/alerts/g/geckon/hockepy.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/geckon/hockepy/alerts/)
-[![Language grade: Python](https://img.shields.io/lgtm/grade/python/g/geckon/hockepy.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/geckon/hockepy/context:python)
+[![CodeQL](https://github.com/geckon/hockepy/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/geckon/hockepy/actions/workflows/codeql.yml)
 [![Updates](https://pyup.io/repos/github/geckon/hockepy/shield.svg)](https://pyup.io/repos/github/geckon/hockepy/)
 
 ## Installation
 
 ```
 pip install hockepy
+```
+
+Requires Python 3.11 or later. CI covers CPython 3.11 through 3.15.
+
+## Development and CI
+
+Install Poetry 2.5.1 (the version used to generate `poetry.lock`), then run:
+
+```sh
+poetry install
+poetry run make ci
+```
+
+`make ci` runs Bandit, pycodestyle, `pylint-error` and the offline unit tests.
+Full `make pylint` remains an optional diagnostic because the project has
+existing lint warnings. GitHub Actions runs these checks on pull requests
+and pushes to `master`, replacing Travis CI.
+
+Offline tests use fixtures and mocked HTTP responses in `tests/test_*.py`.
+The five existing live NHL API tests are in `tests/live_*.py` and run separately:
+
+```sh
+poetry run make test
+poetry run make test-integration
+```
+
+Keep new network-dependent tests under the `live_*.py` naming convention so
+the default test run stays offline. The live API job runs on PRs and pushes
+without failing the overall CI workflow when the external service fails.
+Weekly and manually dispatched CI runs treat integration failures as errors.
+The separate job's logs retain failures for investigation; do not make that
+job a required PR check.
+
+CI also builds a wheel and source distribution, checks their metadata and
+installs each in a clean environment outside the source tree. Release
+publishing uses this same reusable build workflow. Only a published GitHub
+release triggers the separate PyPI upload job, which still requires the
+existing `PYPI_API_TOKEN` secret. PRs and ordinary pushes never publish.
+The package version in `pyproject.toml` must be updated before releasing a
+version already present on PyPI.
+
+To validate distributions locally without publishing:
+
+```sh
+python -m pip install build twine
+python -m build
+python -m twine check --strict dist/*
 ```
 
 ## CLI utility
