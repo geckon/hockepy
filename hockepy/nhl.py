@@ -236,7 +236,8 @@ def _gamecenter_play(play):
 
 
 def get_play_tuple(play):
-    """Get a play tuple from a gamecenter event or None.
+    """
+    Get a play tuple from a gamecenter event or None.
 
     Return a Play namedtuple for the given play and ignore other
     information about the play provided by the NHL API.
