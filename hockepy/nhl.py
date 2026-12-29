@@ -84,7 +84,9 @@ def _team_name(team):
 
 def _parse_game(game):
     state = game.get('gameScheduleState')
-    status = get_status('PPD' if state == 'PPD' else game['gameState'])
+    # A cancelled or postponed game can still have gameState 'FUT'.
+    code = state if state in ('PPD', 'CNCL') else game['gameState']
+    status = get_status(code)
     gametime = None
     if state != 'TBD' and game.get('startTimeUTC'):
         try:
@@ -184,6 +186,8 @@ def get_status(status_code):
     if status_code in ('9', 'PPD'):
         # 9 == postponed
         return GameStatus.POSTPONED
+    if status_code == 'CNCL':
+        return GameStatus.CANCELLED
     if status_code in ('5', '6', '7', 'FINAL', 'OFF', 'OVER'):
         # 5 == game over
         # 6 == final
@@ -206,7 +210,7 @@ def get_type(game_type):
         return GameType.PLAYOFFS
     if game_type in ('A', 4):
         return GameType.ALL_STAR
-    if game_type == 19:
+    if game_type in (19, 20):
         return GameType.FOUR_NATIONS
     return GameType.OTHER
 

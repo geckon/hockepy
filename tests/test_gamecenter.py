@@ -94,6 +94,28 @@ class TestWeeklySchedule(unittest.TestCase):
         self.assertEqual(games[1].status, GameStatus.POSTPONED)
         get.assert_not_called()
 
+    @patch('hockepy.nhl.requests.get')
+    def test_cancelled_game(self, get):
+        """A cancelled game can still have a future game state."""
+        item = game(id=2024010044, gameType=1, gameState='FUT',
+                    gameScheduleState='CNCL')
+        day = {'date': '2024-10-07', 'games': [item]}
+        result = nhl.parse_schedule({'gameWeek': [day]})[day['date']][0]
+        self.assertEqual(str(result.status), 'cancelled')
+        self.assertEqual(result.status, GameStatus.CANCELLED)
+        self.assertIsNone(result.last_play)
+        score = Schedule.get_score_txt(result, '{away}:{home}')
+        self.assertEqual(score.strip(), '')
+        get.assert_not_called()
+
+    def test_four_nations(self):
+        """The preliminary games and final share the same display code."""
+        for game_type in (19, 20):
+            with self.subTest(game_type=game_type):
+                result = nhl.get_type(game_type)
+                self.assertEqual(result, GameType.FOUR_NATIONS)
+                self.assertEqual(str(result), '4N')
+
     def test_team_names(self):
         """Exhibition and national teams need no extra place prefix."""
         stars = game(gameType=4)
