@@ -22,7 +22,7 @@ Requires Python 3.11 or later. CI covers CPython 3.11 through 3.15.
 
 ## Development and CI
 
-Install Poetry 2.5.1 (the version used to generate `poetry.lock`), then run:
+Install Poetry, then run:
 
     poetry install
     poetry run make ci
