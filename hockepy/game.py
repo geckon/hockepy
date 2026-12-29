@@ -57,6 +57,7 @@ def has_started(game):
 @unique
 class GameStatus(Enum):
     """Game status enum."""
+    CANCELLED = -1
     POSTPONED = 0
     SCHEDULED = 1
     LIVE = 2
@@ -78,6 +79,9 @@ class GameType(Enum):
     PRESEASON = (1, "PR")
     REGULAR = (2, "R")
     PLAYOFFS = (3, "PO")
+    ALL_STAR = (4, "AS")
+    FOUR_NATIONS = (19, "4N")
+    OTHER = (0, "?")
 
     def __str__(self):
         """Return printable representation of the type.

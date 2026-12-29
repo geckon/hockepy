@@ -17,6 +17,7 @@ import json
 import os
 import unittest
 from datetime import datetime
+from unittest.mock import patch
 
 import requests
 
@@ -79,7 +80,7 @@ class TestNhl(unittest.TestCase):
                  time=datetime.strptime('2017-02-05T18:00:00+0000', TIME_FMT),
                  type=GameType.REGULAR,
                  status=GameStatus.FINAL,
-                 last_play=('SO', '65:00', 'Game Official')),
+                 last_play=('SO', '65:00', 'Game End')),
             Game(home='Washington Capitals',
                  away='Los Angeles Kings',
                  home_score=5,
@@ -97,23 +98,23 @@ class TestNhl(unittest.TestCase):
                  time=datetime.strptime('2020-08-02T18:00:00+0000', TIME_FMT),
                  type=GameType.PLAYOFFS,
                  status=GameStatus.FINAL,
-                 last_play=('3rd', '60:00', 'Game Official')),
+                 last_play=('3rd', '60:00', 'Game End')),
             Game(home='Boston Bruins',
                  away='Philadelphia Flyers',
                  home_score=1,
                  away_score=4,
                  time=datetime.strptime('2020-08-02T19:00:00+0000', TIME_FMT),
-                 type=GameType.REGULAR,
+                 type=GameType.PLAYOFFS,
                  status=GameStatus.FINAL,
-                 last_play=('3rd', '60:00', 'Game Official')),
+                 last_play=('3rd', '60:00', 'Game End')),
             Game(home='Colorado Avalanche',
                  away='St. Louis Blues',
                  home_score=2,
                  away_score=1,
                  time=datetime.strptime('2020-08-02T22:30:00+0000', TIME_FMT),
-                 type=GameType.REGULAR,
+                 type=GameType.PLAYOFFS,
                  status=GameStatus.FINAL,
-                 last_play=('3rd', '60:00', 'Game Official')),
+                 last_play=('3rd', '60:00', 'Game End')),
             Game(home='Toronto Maple Leafs',
                  away='Columbus Blue Jackets',
                  home_score=0,
@@ -121,7 +122,7 @@ class TestNhl(unittest.TestCase):
                  time=datetime.strptime('2020-08-03T00:00:00+0000', TIME_FMT),
                  type=GameType.PLAYOFFS,
                  status=GameStatus.FINAL,
-                 last_play=('3rd', '60:00', 'Game Official')),
+                 last_play=('3rd', '60:00', 'Game End')),
             Game(home='Vancouver Canucks',
                  away='Minnesota Wild',
                  home_score=0,
@@ -129,7 +130,7 @@ class TestNhl(unittest.TestCase):
                  time=datetime.strptime('2020-08-03T02:30:00+0000', TIME_FMT),
                  type=GameType.PLAYOFFS,
                  status=GameStatus.FINAL,
-                 last_play=('3rd', '60:00', 'Game Official')),
+                 last_play=('3rd', '60:00', 'Game End')),
         ]}
     }
 
@@ -291,32 +292,15 @@ class TestNhl(unittest.TestCase):
         }
     }
 
-    NO_GOAL_PLAYS_ALL = [
-        Play(period='1st',
-             time='08:09',
-             description='Jere Lehtinen (10) Wrist Shot, assists: Mike Modano '
-                         '(17), Craig Ludwig (4)'),
-        Play(period='2nd',
-             time='25:19',
-             description='Geoff Sanderson Interference against Derian '
-                         'Hatcher'),
-        Play(period='2nd',
-             time='30:49',
-             description='Craig Ludwig Interference against Curtis Brown'),
-        Play(period='2nd',
-             time='34:28',
-             description='Benoit Hogue Tripping against Alexei Zhitnik'),
-        Play(period='2nd',
-             time='38:21',
-             description='Stu Barnes (7) Slap Shot, assists: Wayne Primeau (4)'
-                         ', Alexei Zhitnik (11)'),
-        Play(period='2nd',
-             time='39:27',
-             description='Michael Peca Slashing against Richard Matvichuk'),
-        Play(period='3OT',
-             time='114:51',
-             description='Brett Hull (8) Wrist Shot, assists: Jere Lehtinen '
-                         '(3), Mike Modano (18)')
+    # Gamecenter now includes shots on goal in addition to these events.
+    NO_GOAL_GOALS_AND_PENALTIES = [
+        Play('1st', '08:09', 'Goal'),
+        Play('2nd', '25:19', 'Penalty'),
+        Play('2nd', '30:49', 'Penalty'),
+        Play('2nd', '34:28', 'Penalty'),
+        Play('2nd', '38:21', 'Goal'),
+        Play('2nd', '39:27', 'Penalty'),
+        Play('3OT', '114:51', 'Goal'),
     ]
 
     MOCK_PLAYS = [
@@ -470,7 +454,8 @@ class TestNhl(unittest.TestCase):
         """
         sched_path = os.path.join(self.TEST_DATA, 'nhl_mock_schedule.json')
         with open(sched_path) as schedule_file:
-            schedule = nhl.parse_schedule(json.loads(schedule_file.read()))
+            with patch.object(nhl, 'get_last_play', return_value=None):
+                schedule = nhl.parse_schedule(json.loads(schedule_file.read()))
 
         self.assertEqual(len(self.MOCK_SCHEDULE), len(schedule))
         for day in self.MOCK_SCHEDULE:
@@ -488,14 +473,18 @@ class TestNhl(unittest.TestCase):
     def test06_get_last_play_no_goal(self):
         """Test that get_last_play() returns "No Goal" correctly."""
         play = nhl.get_last_play(self.NO_GOAL_GAME_ID)
-        self.assertEqual(self.NO_GOAL_PLAY_ITSELF, play)
+        # The shot follows the goal at the same time in gamecenter.
+        self.assertEqual(nhl.get_play_tuple(play),
+                         Play('3OT', '114:51', 'Shot On Goal'))
 
     def test07_get_plays(self):
         """Test that all events in the No Goal game parse correctly."""
         plays = nhl.get_plays(self.NO_GOAL_GAME_ID)
-        self.assertEqual(7, len(plays))
-        for play in plays:
-            self.assertIn(nhl.get_play_tuple(play), self.NO_GOAL_PLAYS_ALL)
+        events = [nhl.get_play_tuple(play) for play in plays]
+        self.assertIn(Play('3OT', '114:51', 'Shot On Goal'), events)
+        self.assertEqual([event for event in events
+                          if event.description != 'Shot On Goal'],
+                         self.NO_GOAL_GOALS_AND_PENALTIES)
 
     def test08_get_play_tuple_no_goal(self):
         """Test that the no goal play is simplified correctly."""

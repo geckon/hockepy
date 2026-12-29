@@ -33,10 +33,10 @@ import requests
 from hockepy.game import Game, GameStatus, GameType, Play
 
 # URL to the NHL API
-API_URL = 'https://statsapi.web.nhl.com/api/v1/'
+API_URL = 'https://api-web.nhle.com/v1/'
 
 # API points
-FEED_URL = urljoin(API_URL, 'game/')
+FEED_URL = urljoin(API_URL, 'gamecenter/')
 SCHEDULE_URL = urljoin(API_URL, 'schedule')
 
 # Date/time used by the API
@@ -58,21 +58,76 @@ def log_bad_response_msg(response):
         json = response.json()
         msg_number = json.get('messageNumber', None)
         msg = json.get('message', None)
-        logging.debug('Bad response from NHL API (HTTP %d): #%d: %s',
+        logging.debug('Bad response from NHL API (HTTP %d): #%s: %s',
                       response.status_code, msg_number, msg)
-    except ValueError:
+    except (ValueError, AttributeError):
         logging.debug('Bad response from NHL API (HTTP %d).',
                       response.status_code)
 
 
-def parse_schedule(schedule):
-    """Return games played according to the schedule.
+def _get_json(url):
+    response = requests.get(url, timeout=15)
+    if response.status_code != requests.codes['ok']:
+        log_bad_response_msg(response)
+        response.raise_for_status()
+    return response.json()
 
-    The schedule is expected in JSON format as returned from the NHL API
-    exactly. Return games as an ordered dictionary where keys are dates
-    and values are lists of Game named tuples. Return None if there are
-    no games in the given schedule.
-    """
+
+def _team_name(team):
+    """International teams can have no place or repeat the team name."""
+    place = team.get('placeName', {}).get('default', '')
+    name = team.get('commonName', {}).get('default', '')
+    if place and place != name:
+        return f'{place} {name}'.strip()
+    return name or team['abbrev']
+
+
+def _parse_game(game):
+    state = game.get('gameScheduleState')
+    # A cancelled or postponed game can still have gameState 'FUT'.
+    code = state if state in ('PPD', 'CNCL') else game['gameState']
+    status = get_status(code)
+    gametime = None
+    if state != 'TBD' and game.get('startTimeUTC'):
+        try:
+            gametime = datetime.strptime(game['startTimeUTC'], DATETIME_FMT)
+            gametime = gametime.replace(tzinfo=timezone.utc)
+        except ValueError as err:
+            logging.debug('Unable to parse time: %s', err)
+
+    last_play = None
+    if status in (GameStatus.LIVE, GameStatus.FINAL):
+        last_play = get_play_tuple(get_last_play(game['id'], fail=False))
+
+    home = game['homeTeam']
+    away = game['awayTeam']
+    return Game(home=_team_name(home), away=_team_name(away),
+                home_score=home.get('score', 0),
+                away_score=away.get('score', 0),
+                time=gametime, type=get_type(game['gameType']),
+                status=status, last_play=last_play)
+
+
+def parse_schedule(schedule, start_date=None, end_date=None):
+    """Return games grouped by schedule date, or None for an empty range."""
+    if 'gameWeek' not in schedule:
+        return _parse_legacy_schedule(schedule)
+
+    sched = OrderedDict()
+    for day in schedule['gameWeek']:
+        # Filter dates before fetching play feeds for the whole week.
+        date = day['date']
+        if start_date and date < start_date:
+            continue
+        if end_date and date > end_date:
+            continue
+        if day['games']:
+            sched[date] = [_parse_game(game) for game in day['games']]
+    return sched or None
+
+
+def _parse_legacy_schedule(schedule):
+    """Support saved responses from the former stats API."""
     if schedule['totalGames'] == 0:
         logging.debug('No games for the period of time.')
         return None
@@ -119,19 +174,21 @@ def parse_schedule(schedule):
 
 def get_status(status_code):
     """Return GameStatus for the given NHL API's statusCode."""
-    if status_code in ('1', '2', '8'):
+    if status_code in ('1', '2', '8', 'FUT', 'PRE'):
         # 1 == scheduled
         # 2 == pre-game
         # 8 == scheduled (time TBD)
         return GameStatus.SCHEDULED
-    if status_code in ('3', '4'):
+    if status_code in ('3', '4', 'LIVE', 'CRIT'):
         # 3 == in progress
         # 4 == in progress - critical
         return GameStatus.LIVE
-    if status_code == '9':
+    if status_code in ('9', 'PPD'):
         # 9 == postponed
         return GameStatus.POSTPONED
-    if status_code in ('5', '6', '7'):
+    if status_code == 'CNCL':
+        return GameStatus.CANCELLED
+    if status_code in ('5', '6', '7', 'FINAL', 'OFF', 'OVER'):
         # 5 == game over
         # 6 == final
         # 7 == final
@@ -145,11 +202,17 @@ def get_status(status_code):
 
 def get_type(game_type):
     """Return GameType for the given NHL API's gameType."""
-    if game_type == 'PR':
+    if game_type in ('PR', 1):
         return GameType.PRESEASON
-    if game_type == 'R':
+    if game_type in ('R', 2):
         return GameType.REGULAR
-    return GameType.PLAYOFFS
+    if game_type in ('P', 3):
+        return GameType.PLAYOFFS
+    if game_type in ('A', 4):
+        return GameType.ALL_STAR
+    if game_type in (19, 20):
+        return GameType.FOUR_NATIONS
+    return GameType.OTHER
 
 
 def get_schedule(start_date, end_date):
@@ -161,13 +224,17 @@ def get_schedule(start_date, end_date):
     the given dates.
     """
     logging.info('Retrieving NHL schedule for %s - %s.', start_date, end_date)
-    url = f'{SCHEDULE_URL}?startDate={start_date}&endDate={end_date}'
-    response = requests.get(url)
-    if response.status_code != requests.codes['ok']:
-        log_bad_response_msg(response)
-        response.raise_for_status()
-
-    return parse_schedule(response.json())
+    result = OrderedDict()
+    cursor = start_date
+    while cursor <= end_date:
+        page = _get_json(f'{SCHEDULE_URL}/{cursor}')
+        result.update(parse_schedule(page, cursor, end_date) or {})
+        # During the off-season the next page can be months away.
+        next_date = page.get('nextStartDate')
+        if not next_date or next_date <= cursor:
+            break
+        cursor = next_date
+    return result or None
 
 
 def get_plays(game_id, fail=True):
@@ -180,15 +247,41 @@ def get_plays(game_id, fail=True):
     be raised, otherwise None is returned without an exception.
     """
     logging.info('Retrieving NHL game live feed plays for %s.', game_id)
-    url = urljoin(FEED_URL, f'{game_id}/feed/live')
-    response = requests.get(url)
-    if response.status_code != requests.codes['ok']:
-        log_bad_response_msg(response)
+    try:
+        feed = _get_json(f'{FEED_URL}{game_id}/play-by-play')
+        if (not isinstance(feed, dict)
+                or not isinstance(feed.get('plays'), list)):
+            raise ValueError('Missing play list')
+        return feed['plays']
+    except (requests.RequestException, ValueError) as err:
         if fail:
-            response.raise_for_status()
+            raise
+        logging.debug('No play feed for game %s: %s', game_id, err)
         return None
 
-    return response.json()['liveData']['plays']['allPlays']
+
+def _gamecenter_play(play):
+    """Convert a gamecenter event to the elapsed game clock."""
+    descriptor = play['periodDescriptor']
+    number = descriptor['number']
+    kind = descriptor['periodType']
+    periods = descriptor.get('maxRegulationPeriods', 3)
+    # The three-on-three All-Star format has two ten-minute periods.
+    length = 10 if periods == 2 else 20
+    offset = length * (number - 1)
+    if kind == 'SO':
+        period = 'SO'
+        # Regular season shootouts follow five minutes of overtime.
+        offset = 20 if periods == 2 else 65
+    elif kind == 'OT':
+        overtime = number - periods
+        period = 'OT' if overtime == 1 else f'{overtime}OT'
+    else:
+        period = {1: '1st', 2: '2nd', 3: '3rd'}.get(number, str(number))
+
+    mins, secs = map(int, play['timeInPeriod'].split(':'))
+    description = play['typeDescKey'].replace('-', ' ').title()
+    return Play(period, f'{offset + mins:02d}:{secs:02d}', description)
 
 
 def get_play_tuple(play):
@@ -201,6 +294,17 @@ def get_play_tuple(play):
     if not play:
         return None
 
+    try:
+        if 'about' in play:
+            return _legacy_play(play)
+        return _gamecenter_play(play)
+    except (AttributeError, KeyError, TypeError, ValueError) as err:
+        logging.debug('Unable to parse play: %s', err)
+        return None
+
+
+def _legacy_play(play):
+    """Convert a play saved from the former stats API."""
     period = play['about']['ordinalNum']
 
     mins, secs = [int(num) for num in play['about']['periodTime'].split(':')]
@@ -217,25 +321,6 @@ def get_play_tuple(play):
 
 
 def get_last_play(game_id, fail=True):
-    """Return the last play (for the given game) in the tuple format.
-
-    The tuple format is usually a Play named tuple or None.
-    If it's not possible to retrieve the feed for the given game_id,
-    then it depends on fail parameter - if it's True, an exception will
-    be raised, otherwise None is returned without an exception.
-    """
-    logging.info('Retrieving NHL game last play for %s.', game_id)
-    url = urljoin(FEED_URL, f'{game_id}/feed/live')
-    response = requests.get(url)
-    if response.status_code != requests.codes['ok']:
-        log_bad_response_msg(response)
-        if fail:
-            response.raise_for_status()
-        return None
-
-    try:
-        return response.json()['liveData']['plays']['currentPlay']
-    except KeyError as err:
-        if fail:
-            raise err
-        return None
+    """Return the last raw event, or None if no plays are available."""
+    plays = get_plays(game_id, fail=fail)
+    return plays[-1] if plays else None
