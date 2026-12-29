@@ -7,10 +7,9 @@
 
 _(pronounced like hockey-py so probably something like_ /ˈhɑː.kipaɪ/_)_
 
-[![Build Status](https://travis-ci.com/geckon/hockepy.svg?branch=master)](https://travis-ci.com/geckon/hockepy)
+[![CI](https://github.com/geckon/hockepy/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/geckon/hockepy/actions/workflows/ci.yml)
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/19dbf594115b4b1c8f9fe621daaa09da)](https://app.codacy.com/gh/geckon/hockepy/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
-[![Total alerts](https://img.shields.io/lgtm/alerts/g/geckon/hockepy.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/geckon/hockepy/alerts/)
-[![Language grade: Python](https://img.shields.io/lgtm/grade/python/g/geckon/hockepy.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/geckon/hockepy/context:python)
+[![CodeQL](https://github.com/geckon/hockepy/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/geckon/hockepy/actions/workflows/codeql.yml)
 [![Updates](https://pyup.io/repos/github/geckon/hockepy/shield.svg)](https://pyup.io/repos/github/geckon/hockepy/)
 
 ## Installation
@@ -18,6 +17,8 @@ _(pronounced like hockey-py so probably something like_ /ˈhɑː.kipaɪ/_)_
 ```
 pip install hockepy
 ```
+
+Requires Python 3.11 or later.
 
 ## CLI utility
 
@@ -91,3 +92,33 @@ longer supported; callers must migrate their stored data.
 Please note that any usage of the API (and therefore usage of `hockepy` as
 well) is likely subject to
 [NHL Terms of Service](https://www.nhl.com/info/terms-of-service).
+
+## Development and CI
+
+Install Poetry, then run:
+
+    poetry install
+    poetry run make ci
+
+`make ci` runs offline unit tests, Bandit, pycodestyle and `pylint-error`.
+Full `make pylint` is optional.
+
+Run offline (`tests/test_*.py`) and live API (`tests/live_*.py`) tests separately:
+
+    poetry run make test
+    poetry run make test-integration
+
+Keep network-dependent tests under `live_*.py`. CI runs offline tests on every
+configured Python version and static checks once. Live tests are advisory on
+PRs and pushes, and required on scheduled and manual runs. Do not make the
+live API job a required PR check.
+
+CI builds a wheel and sdist, checks metadata and tests clean installations.
+To validate distributions locally:
+
+    python -m pip install build twine
+    python -m build
+    python -m twine check --strict dist/*
+
+To publish to PyPI, set a new version in `pyproject.toml` and publish a GitHub
+release. Publishing requires the `PYPI_API_TOKEN` repository secret.

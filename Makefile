@@ -6,6 +6,8 @@
 # |____||____| `.____.'  `._____.'|____||____||_________||_____|     |______|
 #
 
+.PHONY: init bandit pycodestyle pylint pylint-error test test-integration ci
+
 init:
 	poetry install
 
@@ -22,7 +24,10 @@ pylint-error:
 	pylint --reports=n --disable=C,R,W hocke.py hockepy tests
 
 test:
-	python -m unittest discover -v tests
+	python -m unittest discover -v -s tests -p 'test_*.py'
 
-travis: bandit pycodestyle pylint-error test
+test-integration:
+	python -m unittest discover -v -s tests -p 'live_*.py'
+
+ci: bandit pycodestyle pylint-error test
 

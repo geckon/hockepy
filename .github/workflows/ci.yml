@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.13', '3.14', '3.15']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install Poetry
+        run: python -m pip install 'poetry==2.5.1'
+      - name: Validate lock file and install dependencies
+        run: |
+          poetry check --lock
+          poetry install --no-interaction
+      - name: CI checks
+        if: matrix.python == '3.11'
+        run: poetry run make ci
+      - name: Offline unit tests
+        if: matrix.python != '3.11'
+        run: poetry run make test
+
+  package:
+    uses: ./.github/workflows/package-build.yml
+
+  integration:
+    name: Live NHL API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # API availability must not block PRs. Scheduled/manual runs fail visibly.
+    continue-on-error: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install Poetry and locked runtime dependencies
+        run: |
+          python -m pip install 'poetry==2.5.1'
+          poetry install --only main --no-interaction
+      - name: Live integration tests
+        run: poetry run make test-integration
