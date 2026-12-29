@@ -136,12 +136,7 @@ class TestNhlLive(unittest.TestCase):
     ]
 
     def test01_get_schedule_known_dates(self):
-        """
-        Test that schedule can be retrieved and parsed correctly.
-
-        Use dates for which the schedule is known and compare the result
-        with expected data.
-        """
+        """Compare schedules for known dates with the expected games."""
         for day, day_schedule in self.KNOWN_SCHEDULE.items():
             schedule = nhl.get_schedule(day, day)
             if day_schedule is None:
@@ -153,12 +148,7 @@ class TestNhlLive(unittest.TestCase):
                     self.assertIn(game, day_schedule[day])
 
     def test02_get_schedule_empty(self):
-        """
-        Test that get_schedule() behaves correctly for no games days.
-
-        Use dates that are known for no games played (like off-season)
-        and check that get_schedule() returns None as it should.
-        """
+        """Return no games for known off-season dates and ranges."""
         for period in self.NO_SCHEDULE_PERIODS:
             schedule = nhl.get_schedule(*period)
             self.assertEqual(schedule, None)
