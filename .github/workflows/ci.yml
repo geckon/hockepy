@@ -33,14 +33,12 @@ jobs:
         run: |
           poetry check --lock
           poetry install --no-interaction
+      - name: CI checks
+        if: matrix.python == '3.11'
+        run: poetry run make ci
       - name: Offline unit tests
+        if: matrix.python != '3.11'
         run: poetry run make test
-      - name: Style
-        run: poetry run make pycodestyle
-      - name: Pylint errors
-        run: poetry run make pylint-error
-      - name: Bandit
-        run: poetry run make bandit
 
   package:
     uses: ./.github/workflows/package-build.yml

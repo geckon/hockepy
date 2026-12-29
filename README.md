@@ -18,46 +18,7 @@ _(pronounced like hockey-py so probably something like_ /ˈhɑː.kipaɪ/_)_
 pip install hockepy
 ```
 
-Requires Python 3.11 or later. CI covers CPython 3.11 through 3.15.
-
-## Development and CI
-
-Install Poetry, then run:
-
-    poetry install
-    poetry run make ci
-
-`make ci` runs Bandit, pycodestyle, `pylint-error` and the offline unit tests.
-Full `make pylint` remains an optional diagnostic because the project has
-existing lint warnings. GitHub Actions runs these checks on pull requests
-and pushes to `master`, replacing Travis CI.
-
-Offline tests use fixtures and mocked HTTP responses in `tests/test_*.py`.
-The five existing live NHL API tests are in `tests/live_*.py` and run separately:
-
-    poetry run make test
-    poetry run make test-integration
-
-Keep new network-dependent tests under the `live_*.py` naming convention so
-the default test run stays offline. The live API job runs on PRs and pushes
-without failing the overall CI workflow when the external service fails.
-Weekly and manually dispatched CI runs treat integration failures as errors.
-The separate job's logs retain failures for investigation; do not make that
-job a required PR check.
-
-CI also builds a wheel and source distribution, checks their metadata and
-installs each in a clean environment outside the source tree. Release
-publishing uses this same reusable build workflow. Only a published GitHub
-release triggers the separate PyPI upload job, which still requires the
-existing `PYPI_API_TOKEN` secret. PRs and ordinary pushes never publish.
-The package version in `pyproject.toml` must be updated before releasing a
-version already present on PyPI.
-
-To validate distributions locally without publishing:
-
-    python -m pip install build twine
-    python -m build
-    python -m twine check --strict dist/*
+Requires Python 3.11 or later.
 
 ## CLI utility
 
@@ -131,3 +92,33 @@ longer supported; callers must migrate their stored data.
 Please note that any usage of the API (and therefore usage of `hockepy` as
 well) is likely subject to
 [NHL Terms of Service](https://www.nhl.com/info/terms-of-service).
+
+## Development and CI
+
+Install Poetry, then run:
+
+    poetry install
+    poetry run make ci
+
+`make ci` runs offline unit tests, Bandit, pycodestyle and `pylint-error`.
+Full `make pylint` is optional.
+
+Run offline (`tests/test_*.py`) and live API (`tests/live_*.py`) tests separately:
+
+    poetry run make test
+    poetry run make test-integration
+
+Keep network-dependent tests under `live_*.py`. CI runs offline tests on every
+configured Python version and static checks once. Live tests are advisory on
+PRs and pushes, and required on scheduled and manual runs. Do not make the
+live API job a required PR check.
+
+CI builds a wheel and sdist, checks metadata and tests clean installations.
+To validate distributions locally:
+
+    python -m pip install build twine
+    python -m build
+    python -m twine check --strict dist/*
+
+To publish to PyPI, set a new version in `pyproject.toml` and publish a GitHub
+release. Publishing requires the `PYPI_API_TOKEN` repository secret.
