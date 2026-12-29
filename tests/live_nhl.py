@@ -136,7 +136,8 @@ class TestNhlLive(unittest.TestCase):
     ]
 
     def test01_get_schedule_known_dates(self):
-        """Test that schedule can be retrieved and parsed correctly.
+        """
+        Test that schedule can be retrieved and parsed correctly.
 
         Use dates for which the schedule is known and compare the result
         with expected data.
@@ -152,7 +153,8 @@ class TestNhlLive(unittest.TestCase):
                     self.assertIn(game, day_schedule[day])
 
     def test02_get_schedule_empty(self):
-        """Test that get_schedule() behaves correctly for no games days.
+        """
+        Test that get_schedule() behaves correctly for no games days.
 
         Use dates that are known for no games played (like off-season)
         and check that get_schedule() returns None as it should.

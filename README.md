@@ -24,10 +24,8 @@ Requires Python 3.11 or later. CI covers CPython 3.11 through 3.15.
 
 Install Poetry 2.5.1 (the version used to generate `poetry.lock`), then run:
 
-```sh
-poetry install
-poetry run make ci
-```
+    poetry install
+    poetry run make ci
 
 `make ci` runs Bandit, pycodestyle, `pylint-error` and the offline unit tests.
 Full `make pylint` remains an optional diagnostic because the project has
@@ -37,10 +35,8 @@ and pushes to `master`, replacing Travis CI.
 Offline tests use fixtures and mocked HTTP responses in `tests/test_*.py`.
 The five existing live NHL API tests are in `tests/live_*.py` and run separately:
 
-```sh
-poetry run make test
-poetry run make test-integration
-```
+    poetry run make test
+    poetry run make test-integration
 
 Keep new network-dependent tests under the `live_*.py` naming convention so
 the default test run stays offline. The live API job runs on PRs and pushes
@@ -59,11 +55,9 @@ version already present on PyPI.
 
 To validate distributions locally without publishing:
 
-```sh
-python -m pip install build twine
-python -m build
-python -m twine check --strict dist/*
-```
+    python -m pip install build twine
+    python -m build
+    python -m twine check --strict dist/*
 
 ## CLI utility
 
