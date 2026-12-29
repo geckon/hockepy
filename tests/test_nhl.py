@@ -224,72 +224,10 @@ class TestNhl(unittest.TestCase):
     NO_GOAL_GAME_ID = 1998030416
 
     NO_GOAL_PLAY_ITSELF = {
-        'players': [{
-            'player': {
-                'id': 8448091,
-                'fullName': 'Brett Hull',
-                'link': '/api/v1/people/8448091'
-            },
-            'seasonTotal': 8,
-            'playerType': 'Scorer'
-        }, {
-            'player': {
-                'id': 8459024,
-                'fullName': 'Jere Lehtinen',
-                'link': '/api/v1/people/8459024'
-            },
-            'seasonTotal': 3,
-            'playerType': 'Assist'
-        }, {
-            'player': {
-                'id': 8449645,
-                'fullName': 'Mike Modano',
-                'link': '/api/v1/people/8449645'
-            },
-            'seasonTotal': 18,
-            'playerType': 'Assist'
-        }, {
-            'player': {
-                'id': 8447687,
-                'fullName': 'Dominik Hasek',
-                'link': '/api/v1/people/8447687'
-            },
-            'playerType': 'Goalie'
-        }],
-        'coordinates': {},
-        'result': {
-            'strength': {
-                'name': 'Even',
-                'code': 'EVEN'
-            },
-            'eventCode': 'BUF6891',
-            'gameWinningGoal': True,
-            'description': 'Brett Hull (8) Wrist Shot, assists: Jere Lehtinen '
-                           '(3), Mike Modano (18)',
-            'event': 'Goal',
-            'emptyNet': False,
-            'eventTypeId': 'GOAL'
-        },
-        'about': {
-            'eventId': 6891,
-            'periodTime': '14:51',
-            'periodTimeRemaining': '',
-            'dateTime': '1999-06-20T00:00:00Z',
-            'period': 6,
-            'periodType': 'OVERTIME',
-            'ordinalNum': '3OT',
-            'goals': {
-                'away': 2,
-                'home': 1
-            },
-            'eventIdx': 2
-        },
-        'team': {
-            'id': 25,
-            'link': '/api/v1/teams/25',
-            'name': 'Dallas Stars',
-            'triCode': 'DAL'
-        }
+        'periodDescriptor': {'number': 6, 'periodType': 'OT',
+                             'maxRegulationPeriods': 3},
+        'timeInPeriod': '14:51',
+        'typeDescKey': 'goal',
     }
 
     # Gamecenter now includes shots on goal in addition to these events.
@@ -304,116 +242,22 @@ class TestNhl(unittest.TestCase):
     ]
 
     MOCK_PLAYS = [
-        Play(period='1st',
-             time='00:00',
-             description='Game Scheduled'),
-        Play(period='1st',
-             time='00:00',
-             description='Period Ready'),
-        Play(period='1st',
-             time='00:00',
-             description='Period Start'),
-        Play(period='1st',
-             time='00:00',
-             description='Harry Potter faceoff won against Frodo Baggins'),
-        Play(period='1st',
-             time='00:12',
-             description='Takeaway by Albus Dumbledore'),
-        Play(period='1st',
-             time='00:21',
-             description='Albus Dumbledore - Wide of Net'),
-        Play(period='1st',
-             time='00:30',
-             description='Ginny Weasley blocked shot from Samwise Gamgee'),
-        Play(period='1st',
-             time='00:31',
-             description='Puck in Netting'),
-        Play(period='1st',
-             time='00:35',
-             description='Bilbo Baggins hit Neville Longbottom'),
-        Play(period='1st',
-             time='01:09',
-             description='Bilbo Baggins Wrist Shot saved by Oliver Wood'),
-        Play(period='1st',
-             time='01:27',
-             description='Giveaway by Peregrin Took'),
-        Play(period='1st',
-             time='01:56',
-             description='Goalie Stopped'),
-        Play(period='1st',
-             time='02:23',
-             description='Luna Lovegood (2) Slap Shot, assists: Minerva '
-                         'McGonagall (3), Ginny Weasley (4)'),
-        Play(period='1st',
-             time='07:15',
-             description='Meriadoc Brandybuck Holding against Rubeus Hagrid'),
-        Play(period='1st',
-             time='08:09',
-             description='Meriadoc Brandybuck Tripping against Rubeus Hagrid'),
-        Play(period='1st',
-             time='07:15',
-             description='TV timeout'),
-        Play(period='1st',
-             time='15:44',
-             description='Offside'),
-        Play(period='1st',
-             time='20:00',
-             description='End of 1st Period'),
-        Play(period='1st',
-             time='20:00',
-             description='Period Official'),
-        Play(period='2nd',
-             time='20:23',
-             description='Icing'),
-        Play(period='2nd',
-             time='26:09',
-             description='Referee or Linesman'),
-        Play(period='3rd',
-             time='60:00',
-             description='Game End'),
-        Play(period='OT',
-             time='62:46',
-             description='End of OT'),
-        Play(period='OT',
-             time='62:46',
-             description='Period Official'),
-        Play(period='OT',
-             time='62:46',
-             description='Game End'),
-        Play(period='OT',
-             time='62:46',
-             description='Game Official'),
-        Play(period='SO',
-             time='65:00',
-             description='Malcolm Reynolds Wrist Shot saved by Arya Stark'),
-        Play(period='SO',
-             time='65:00',
-             description='Robert Baratheon Wide of Net'),
-        Play(period='SO',
-             time='65:00',
-             description='Theon Greyjoy - Wrist Shot'),
-        Play(period='SO',
-             time='65:00',
-             description='End of OT'),
-        Play(period='SO',
-             time='65:00',
-             description='Period Official'),
-        Play(period='SO',
-             time='65:00',
-             description='Game End'),
-        Play(period='SO',
-             time='65:00',
-             description='End of Shootout'),
-        Play(period='1st',
-             time='08:38',
-             description='Puck in Crowd'),
-        Play(period='2nd',
-             time='25:53',
-             description='Jayne Cobb Fighting against Sandor Clegane'),
-        Play(period='2nd',
-             time='25:53',
-             description='Sandor Clegane Fighting against Jayne Cobb'),
-
+        Play('1st', '00:00', 'Period Start'),
+        Play('1st', '00:12', 'Takeaway'),
+        Play('1st', '00:21', 'Missed Shot'),
+        Play('1st', '00:30', 'Blocked Shot'),
+        Play('1st', '00:35', 'Hit'),
+        Play('1st', '01:09', 'Shot On Goal'),
+        Play('1st', '02:23', 'Goal'),
+        Play('1st', '07:15', 'Penalty'),
+        Play('1st', '20:00', 'Period End'),
+        Play('2nd', '20:23', 'Stoppage'),
+        Play('3rd', '60:00', 'Game End'),
+        Play('OT', '62:46', 'Game End'),
+        Play('3OT', '114:51', 'Goal'),
+        Play('SO', '65:00', 'Shot On Goal'),
+        Play('2nd', '13:24', 'Goal'),
+        Play('SO', '20:00', 'Game End'),
     ]
 
     def test01_get_schedule_known_dates(self):
@@ -488,10 +332,7 @@ class TestNhl(unittest.TestCase):
 
     def test08_get_play_tuple_no_goal(self):
         """Test that the no goal play is simplified correctly."""
-        expected = Play(period='3OT',
-                        time='114:51',
-                        description='Brett Hull (8) Wrist Shot, assists: Jere '
-                                    'Lehtinen (3), Mike Modano (18)')
+        expected = Play('3OT', '114:51', 'Goal')
         play = nhl.get_play_tuple(self.NO_GOAL_PLAY_ITSELF)
         self.assertEqual(expected, play)
 
@@ -502,6 +343,6 @@ class TestNhl(unittest.TestCase):
             plays = json.loads(plays_file.read())['plays']
 
         self.assertEqual(len(self.MOCK_PLAYS), len(plays))
-        for play in plays:
-            idx = play['about']['eventIdx']
-            self.assertEqual(nhl.get_play_tuple(play), self.MOCK_PLAYS[idx])
+        for play, expected in zip(plays, self.MOCK_PLAYS):
+            with self.subTest(play=play):
+                self.assertEqual(nhl.get_play_tuple(play), expected)

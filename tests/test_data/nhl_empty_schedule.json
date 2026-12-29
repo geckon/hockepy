@@ -1,9 +1,8 @@
 {
-  "copyright": "(c) 2107 by Tomáš Heger",
-  "totalItems": 0,
-  "totalEvents": 0,
-  "totalGames": 0,
-  "totalMatches": 0,
-  "wait": 10,
-  "dates": []
+  "gameWeek": [
+    {
+      "date": "2017-07-04",
+      "games": []
+    }
+  ]
 }

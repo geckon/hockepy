@@ -84,7 +84,9 @@ after midnight UTC.
 [gamecenter events](https://api-web.nhle.com/v1/gamecenter/2023030417/play-by-play).
 Use `get_play_tuple` to get the period, elapsed time and event type. The
 new feed provides event keys in place of the old prose descriptions.
-`parse_schedule` and `get_play_tuple` also accept saved stats API data.
+`parse_schedule` and `get_play_tuple` accept only the current weekly schedule
+and gamecenter formats. Saved responses from the former stats API are no
+longer supported; callers must migrate their stored data.
 
 Please note that any usage of the API (and therefore usage of `hockepy` as
 well) is likely subject to

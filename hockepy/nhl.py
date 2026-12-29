@@ -109,10 +109,7 @@ def _parse_game(game):
 
 
 def parse_schedule(schedule, start_date=None, end_date=None):
-    """Return games grouped by schedule date, or None for an empty range."""
-    if 'gameWeek' not in schedule:
-        return _parse_legacy_schedule(schedule)
-
+    """Parse a weekly NHL schedule, returning None for an empty range."""
     sched = OrderedDict()
     for day in schedule['gameWeek']:
         # Filter dates before fetching play feeds for the whole week.
@@ -124,52 +121,6 @@ def parse_schedule(schedule, start_date=None, end_date=None):
         if day['games']:
             sched[date] = [_parse_game(game) for game in day['games']]
     return sched or None
-
-
-def _parse_legacy_schedule(schedule):
-    """Support saved responses from the former stats API."""
-    if schedule['totalGames'] == 0:
-        logging.debug('No games for the period of time.')
-        return None
-
-    sched = OrderedDict()
-    for day in schedule['dates']:
-        games = []
-        for game in day['games']:
-
-            # try and parse time
-            status_code = game['status']['statusCode']
-            if status_code == '8':
-                # scheduled but time TBD
-                gametime = None
-            else:
-                try:
-                    gametime = datetime.strptime(game['gameDate'],
-                                                 DATETIME_FMT)
-                    # set timezone (NHL API uses UTC)
-                    gametime = gametime.replace(tzinfo=timezone.utc)
-                except ValueError as err:
-                    logging.debug('Unable to parse time: %s', err)
-                    gametime = None
-
-            # retrieve last play
-            lastplay = get_last_play(game['gamePk'], False)
-
-            games.append(
-                Game(
-                    home=game['teams']['home']['team']['name'],
-                    away=game['teams']['away']['team']['name'],
-                    home_score=game['teams']['home']['score'],
-                    away_score=game['teams']['away']['score'],
-                    time=gametime,
-                    type=get_type(game['gameType']),
-                    status=get_status(status_code),
-                    last_play=get_play_tuple(lastplay)
-                )
-            )
-        sched[day['date']] = games
-        logging.debug('Schedule found: %s', sched)
-    return sched
 
 
 def get_status(status_code):
@@ -285,7 +236,8 @@ def _gamecenter_play(play):
 
 
 def get_play_tuple(play):
-    """Get a play tuple from a play returned by the NHL API or None.
+    """
+    Get a play tuple from a gamecenter event or None.
 
     Return a Play namedtuple for the given play and ignore other
     information about the play provided by the NHL API.
@@ -295,29 +247,10 @@ def get_play_tuple(play):
         return None
 
     try:
-        if 'about' in play:
-            return _legacy_play(play)
         return _gamecenter_play(play)
     except (AttributeError, KeyError, TypeError, ValueError) as err:
         logging.debug('Unable to parse play: %s', err)
         return None
-
-
-def _legacy_play(play):
-    """Convert a play saved from the former stats API."""
-    period = play['about']['ordinalNum']
-
-    mins, secs = [int(num) for num in play['about']['periodTime'].split(':')]
-    mins = mins + 20 * (play['about']['period'] - 1)
-    if period == 'SO':
-        # if the "period" is shootout, then it's clear that we're in
-        # a regular season and following after a 5 minutes long (not 20)
-        # overtime -> subtract 15 minutes from the game time
-        mins = mins - 15
-    time = f'{mins:02d}:{secs:02d}'
-
-    return Play(period=period, time=time,
-                description=play['result']['description'])
 
 
 def get_last_play(game_id, fail=True):
