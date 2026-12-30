@@ -97,11 +97,15 @@ class BaseCommand(metaclass=BaseCommandMeta):
     def description(self):
         """Return the command's short description for user."""
 
-    @abc.abstractmethod
-    def register_parser(self, subparsers):
-        """Register and return the sub-command's parser.
+    @classmethod
+    def parent_parsers(cls):
+        """Return parent argument parsers shared by subclasses."""
+        return []
 
-        It needs to be implemented as a @classmethod."""
+    @classmethod
+    def register_parser(cls, subparsers):
+        """Register and return the sub-command's parser."""
+        return subparsers.add_parser(cls.command, parents=cls.parent_parsers())
 
     @abc.abstractmethod
     def run(self):
