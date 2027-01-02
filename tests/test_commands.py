@@ -13,6 +13,9 @@ hockepy.commands module tests
 ------------------------
 """
 
+import argparse
+import contextlib
+import io
 import unittest
 
 from hockepy import commands
@@ -71,3 +74,46 @@ class TestCommands(unittest.TestCase):
 
         self.assertNotIn('abstract_dummy_command',
                          commands.BaseCommand.get_commands())
+
+    @staticmethod
+    def _build_parser():
+        """Build an argument parser with schedule and today commands."""
+        parser = argparse.ArgumentParser()
+        subparsers = parser.add_subparsers(dest='command_name')
+        commands.Schedule.register_parser(subparsers)
+        commands.Today.register_parser(subparsers)
+        return parser
+
+    def test03_schedule_parser_options(self):
+        """Test that schedule parses shared options and optional dates."""
+        parser = self._build_parser()
+
+        defaults = parser.parse_args(['schedule'])
+        self.assertIsNone(defaults.first_date)
+        self.assertIsNone(defaults.last_date)
+        self.assertFalse(defaults.home_first)
+        self.assertFalse(defaults.utc)
+
+        args = parser.parse_args([
+            'schedule', '2026-12-30', '2026-12-31', '--home-first', '--utc',
+        ])
+        self.assertEqual(args.first_date, '2026-12-30')
+        self.assertEqual(args.last_date, '2026-12-31')
+        self.assertTrue(args.home_first)
+        self.assertTrue(args.utc)
+
+    def test04_today_parser_options(self):
+        """Test that today shares schedule options and rejects dates."""
+        parser = self._build_parser()
+
+        defaults = parser.parse_args(['today'])
+        self.assertFalse(defaults.home_first)
+        self.assertFalse(defaults.utc)
+
+        args = parser.parse_args(['today', '--home-first', '--utc'])
+        self.assertTrue(args.home_first)
+        self.assertTrue(args.utc)
+
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                parser.parse_args(['today', '2026-12-30'])

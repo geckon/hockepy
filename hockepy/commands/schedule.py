@@ -44,6 +44,15 @@ class Schedule(BaseCommand):
         """Return the command's short description for user."""
         return 'Print schedule for the requested date.'
 
+    @staticmethod
+    def add_common_options(parser):
+        """Add display options shared between schedule commands."""
+        parser.add_argument('--home-first', dest='home_first',
+                            action='store_true',
+                            help='print the home team first')
+        parser.add_argument('--utc', dest='utc', action='store_true',
+                            help='print times in UTC instead of local time')
+
     @classmethod
     def register_parser(cls, subparsers):
         """Register and return the sub-command's parser."""
@@ -52,11 +61,7 @@ class Schedule(BaseCommand):
                             help='first date to get schedule for')
         parser.add_argument('last_date', default=None, nargs='?',
                             help='last date to get schedule for')
-        parser.add_argument('--home-first', dest='home_first',
-                            action='store_true',
-                            help='print the home team first')
-        parser.add_argument('--utc', dest='utc', action='store_true',
-                            help='print times in UTC instead of local time')
+        cls.add_common_options(parser)
         return parser
 
     @staticmethod
