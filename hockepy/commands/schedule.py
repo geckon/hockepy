@@ -18,8 +18,6 @@ The purpose of this command is to retrieve and print information about
 games scheduled for the given date (default is today).
 """
 
-import abc
-import argparse
 import datetime
 import logging
 
@@ -31,22 +29,7 @@ from hockepy.utils import (bold_text, bold_escape_seq_width, exit_error,
                            local_timezone)
 
 
-class ScheduleBase(BaseCommand, abc.ABC, is_abstract=True):
-    """Base command providing shared options for schedule-style commands."""
-
-    @classmethod
-    def parent_parsers(cls):
-        """Return parent parser with options shared by schedule commands."""
-        parser = argparse.ArgumentParser(add_help=False)
-        parser.add_argument('--home-first', dest='home_first',
-                            action='store_true',
-                            help='print the home team first')
-        parser.add_argument('--utc', dest='utc', action='store_true',
-                            help='print times in UTC instead of local time')
-        return [*super().parent_parsers(), parser]
-
-
-class Schedule(ScheduleBase):
+class Schedule(BaseCommand):
     """Schedule command.
 
     Accepts the following arguments:
@@ -61,14 +44,24 @@ class Schedule(ScheduleBase):
         """Return the command's short description for user."""
         return 'Print schedule for the requested date.'
 
+    @staticmethod
+    def add_common_options(parser):
+        """Add display options shared between schedule commands."""
+        parser.add_argument('--home-first', dest='home_first',
+                            action='store_true',
+                            help='print the home team first')
+        parser.add_argument('--utc', dest='utc', action='store_true',
+                            help='print times in UTC instead of local time')
+
     @classmethod
     def register_parser(cls, subparsers):
         """Register and return the sub-command's parser."""
-        parser = super().register_parser(subparsers)
+        parser = subparsers.add_parser(cls.command)
         parser.add_argument('first_date', default=None, nargs='?',
                             help='first date to get schedule for')
         parser.add_argument('last_date', default=None, nargs='?',
                             help='last date to get schedule for')
+        cls.add_common_options(parser)
         return parser
 
     @staticmethod

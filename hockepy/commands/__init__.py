@@ -17,7 +17,7 @@ a function to retrieve all available (sub)commands.
 """
 
 from hockepy.commands.base_command import BaseCommand
-from hockepy.commands.schedule import Schedule, ScheduleBase
+from hockepy.commands.schedule import Schedule
 from hockepy.commands.today import Today
 
 

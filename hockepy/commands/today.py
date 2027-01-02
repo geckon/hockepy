@@ -20,10 +20,10 @@ to retrieve and print information about games scheduled for today.
 
 import logging
 
-from hockepy.commands import Schedule, ScheduleBase
+from hockepy.commands import BaseCommand, Schedule
 
 
-class Today(ScheduleBase):
+class Today(BaseCommand):
     """Today command.
 
     Accepts the following arguments:
@@ -35,6 +35,13 @@ class Today(ScheduleBase):
     def description(self):
         """Return the command's short description for user."""
         return 'Print schedule for today.'
+
+    @classmethod
+    def register_parser(cls, subparsers):
+        """Register and return the sub-command's parser."""
+        parser = subparsers.add_parser(cls.command)
+        Schedule.add_common_options(parser)
+        return parser
 
     def run(self):
         """Run the command with the given arguments."""
